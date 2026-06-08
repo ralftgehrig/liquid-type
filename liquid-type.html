@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liquid Type</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #111;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 32px 16px;
+    gap: 28px;
+  }
+
+  h1 { font-size: 14px; letter-spacing: .15em; text-transform: uppercase; opacity: .4; font-weight: 400; }
+
+  .preview-wrap {
+    position: relative;
+    background:
+      repeating-conic-gradient(#222 0% 25%, #1a1a1a 0% 50%) 0 0 / 20px 20px;
+    border: 1px solid #333;
+    border-radius: 6px;
+    overflow: hidden;
+    max-width: 100%;
+  }
+
+  canvas { display: block; max-width: 100%; }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px;
+    width: 100%;
+    max-width: 900px;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    opacity: .6;
+  }
+
+  label span.val {
+    color: #7af;
+    opacity: 1;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  input[type=text], textarea, select {
+    background: #222;
+    border: 1px solid #444;
+    border-radius: 4px;
+    color: #eee;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    width: 100%;
+    outline: none;
+  }
+  input[type=text]:focus, textarea:focus, select:focus { border-color: #7af; }
+
+  textarea { resize: vertical; min-height: 72px; line-height: 1.4; }
+
+  input[type=range] {
+    width: 100%;
+    accent-color: #7af;
+    cursor: pointer;
+  }
+
+  .row { display: flex; gap: 8px; align-items: center; }
+
+  .color-btns { display: flex; gap: 8px; margin-top: 2px; }
+  .color-btn {
+    flex: 1;
+    padding: 8px;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+    letter-spacing: .06em;
+    font-weight: 600;
+    text-transform: uppercase;
+    transition: border-color .15s;
+  }
+  .color-btn.white { background: #fff; color: #111; }
+  .color-btn.black { background: #111; color: #fff; border-color: #555; }
+  .color-btn.active { border-color: #7af !important; }
+
+  button.export {
+    background: #7af;
+    color: #111;
+    border: none;
+    border-radius: 4px;
+    padding: 12px 28px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button.export:hover { background: #9cf; }
+
+  .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .preset-btn {
+    padding: 5px 10px;
+    background: #222;
+    border: 1px solid #444;
+    border-radius: 3px;
+    color: #ccc;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color .15s, color .15s;
+  }
+  .preset-btn:hover { border-color: #7af; color: #7af; }
+</style>
+</head>
+<body>
+<h1>Liquid Type</h1>
+
+<div class="preview-wrap">
+  <canvas id="c"></canvas>
+</div>
+
+<div class="controls">
+
+  <label style="grid-column: 1 / -1;">
+    Text
+    <textarea id="text" rows="3">A FRIEND
+CALLED
+FUTURE</textarea>
+  </label>
+
+  <label>
+    Font
+    <select id="font">
+      <option value="'Arial Black', sans-serif">Arial Black</option>
+      <option value="Impact, sans-serif">Impact</option>
+      <option value="'Helvetica Neue', Helvetica, Arial, sans-serif" selected>Helvetica Neue</option>
+      <option value="'Futura', 'Century Gothic', sans-serif">Futura / Century Gothic</option>
+      <option value="Georgia, serif">Georgia</option>
+      <option value="'Times New Roman', serif">Times New Roman</option>
+      <option value="'Courier New', monospace">Courier New</option>
+    </select>
+  </label>
+
+  <label>
+    Font Size <span class="val" id="fontSize-val">180</span>px
+    <input type="range" id="fontSize" min="40" max="400" value="180">
+  </label>
+
+  <label>
+    Letter Spacing <span class="val" id="tracking-val">0</span>px
+    <input type="range" id="tracking" min="-20" max="80" value="0">
+  </label>
+
+  <label>
+    Line Height <span class="val" id="lineHeight-val">0.9</span>×
+    <input type="range" id="lineHeight" min="0.5" max="2.0" step="0.05" value="0.9">
+  </label>
+
+  <label>
+    Wave Amplitude <span class="val" id="amplitude-val">40</span>px
+    <input type="range" id="amplitude" min="0" max="200" value="40">
+    <div class="preset-btns" style="margin-top:4px">
+      <button class="preset-btn" data-for="amplitude" data-val="0">None</button>
+      <button class="preset-btn" data-for="amplitude" data-val="20">Subtle</button>
+      <button class="preset-btn" data-for="amplitude" data-val="40">Medium</button>
+      <button class="preset-btn" data-for="amplitude" data-val="90">Strong</button>
+      <button class="preset-btn" data-for="amplitude" data-val="160">Extreme</button>
+    </div>
+  </label>
+
+  <label>
+    Wave Frequency <span class="val" id="frequency-val">1.2</span>
+    <input type="range" id="frequency" min="0.1" max="6" step="0.1" value="1.2">
+  </label>
+
+  <label>
+    Wave Phase Offset <span class="val" id="phase-val">0.0</span>
+    <input type="range" id="phase" min="0" max="6.28" step="0.1" value="0">
+  </label>
+
+  <label>
+    Horizontal Warp <span class="val" id="hWarp-val">30</span>px
+    <input type="range" id="hWarp" min="0" max="150" value="30">
+  </label>
+
+  <label>
+    H-Warp Frequency <span class="val" id="hFreq-val">1.0</span>
+    <input type="range" id="hFreq" min="0.1" max="6" step="0.1" value="1.0">
+  </label>
+
+  <label>
+    Twist / Shear <span class="val" id="twist-val">0</span>%
+    <input type="range" id="twist" min="-50" max="50" value="0">
+  </label>
+
+  <label>
+    Canvas Padding <span class="val" id="padding-val">60</span>px
+    <input type="range" id="padding" min="0" max="200" value="60">
+  </label>
+
+  <label>
+    Text Color
+    <div class="color-btns">
+      <button class="color-btn white active" data-color="white" onclick="setColor('white',this)">White</button>
+      <button class="color-btn black" data-color="black" onclick="setColor('black',this)">Black</button>
+    </div>
+  </label>
+
+  <label style="justify-content: flex-end;">
+    Export
+    <button class="export" id="exportBtn">Download PNG</button>
+  </label>
+
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  text: "A FRIEND\nCALLED\nFUTURE",
+  font: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+  fontSize: 180,
+  tracking: 0,
+  lineHeight: 0.9,
+  amplitude: 40,
+  frequency: 1.2,
+  phase: 0,
+  hWarp: 30,
+  hFreq: 1.0,
+  twist: 0,
+  padding: 60,
+  color: 'white',
+};
+
+// ─── Wiring ────────────────────────────────────────────────────────────────
+
+function wire(id, key, transform) {
+  const el = document.getElementById(id);
+  const valEl = document.getElementById(id + '-val');
+  el.addEventListener('input', () => {
+    const raw = el.value;
+    state[key] = transform ? transform(raw) : raw;
+    if (valEl) valEl.textContent = transform ? state[key] : raw;
+    render();
+  });
+}
+
+wire('fontSize', 'fontSize', v => parseInt(v));
+wire('tracking', 'tracking', v => parseInt(v));
+wire('lineHeight', 'lineHeight', v => parseFloat(v));
+wire('amplitude', 'amplitude', v => parseInt(v));
+wire('frequency', 'frequency', v => parseFloat(v));
+wire('phase', 'phase', v => parseFloat(v));
+wire('hWarp', 'hWarp', v => parseInt(v));
+wire('hFreq', 'hFreq', v => parseFloat(v));
+wire('twist', 'twist', v => parseInt(v));
+wire('padding', 'padding', v => parseInt(v));
+
+document.getElementById('text').addEventListener('input', e => {
+  state.text = e.target.value;
+  render();
+});
+document.getElementById('font').addEventListener('change', e => {
+  state.font = e.target.value;
+  render();
+});
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const slider = document.getElementById(btn.dataset.for);
+    slider.value = btn.dataset.val;
+    slider.dispatchEvent(new Event('input'));
+  });
+});
+
+function setColor(color, btn) {
+  state.color = color;
+  document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+document.getElementById('exportBtn').addEventListener('click', exportPng);
+
+// ─── Rendering ─────────────────────────────────────────────────────────────
+
+function measureLines(lines) {
+  ctx.font = `900 ${state.fontSize}px ${state.font}`;
+  const lh = state.fontSize * state.lineHeight;
+  const widths = lines.map(l => {
+    if (state.tracking === 0) return ctx.measureText(l).width;
+    return [...l].reduce((sum, ch) => sum + ctx.measureText(ch).width + state.tracking, 0) - state.tracking;
+  });
+  const totalW = Math.max(...widths);
+  const totalH = lines.length * lh;
+  return { widths, totalW, totalH, lh };
+}
+
+function render() {
+  const lines = state.text.split('\n');
+  const pad = state.padding;
+
+  // Measure on an off-screen ctx first to size the canvas
+  ctx.font = `900 ${state.fontSize}px ${state.font}`;
+  const { widths, totalW, totalH, lh } = measureLines(lines);
+
+  const extraWarp = state.amplitude + state.hWarp + Math.abs(state.twist / 100 * totalH) + 20;
+  const W = Math.ceil(totalW + pad * 2 + extraWarp * 2);
+  const H = Math.ceil(totalH + pad * 2 + extraWarp * 2);
+
+  canvas.width = W;
+  canvas.height = H;
+
+  // Render sharp text to off-screen buffer
+  const offC = document.createElement('canvas');
+  offC.width = W;
+  offC.height = H;
+  const offCtx = offC.getContext('2d');
+
+  offCtx.font = `900 ${state.fontSize}px ${state.font}`;
+  offCtx.fillStyle = state.color === 'white' ? '#ffffff' : '#000000';
+  offCtx.textBaseline = 'top';
+
+  const startX = (W - totalW) / 2;
+  const startY = (H - totalH) / 2;
+
+  lines.forEach((line, i) => {
+    const y = startY + i * lh;
+    const lineW = widths[i];
+    let x = startX + (totalW - lineW) / 2; // centre each line
+
+    if (state.tracking === 0) {
+      offCtx.fillText(line, x, y);
+    } else {
+      for (const ch of line) {
+        offCtx.fillText(ch, x, y);
+        x += offCtx.measureText(ch).width + state.tracking;
+      }
+    }
+  });
+
+  // ── Pixel-level wave warp ────────────────────────────────────────────────
+  // Read source pixels
+  const src = offCtx.getImageData(0, 0, W, H);
+  const dst = ctx.createImageData(W, H);
+  const srcData = src.data;
+  const dstData = dst.data;
+
+  const amp   = state.amplitude;
+  const freq  = state.frequency;
+  const phase = state.phase;
+  const hAmp  = state.hWarp;
+  const hFreq = state.hFreq;
+  const twist = state.twist / 100; // fraction of height
+
+  // For each destination pixel, find where it came from (inverse warp)
+  for (let dy = 0; dy < H; dy++) {
+    const ny = dy / H; // normalised 0-1
+    for (let dx = 0; dx < W; dx++) {
+      const nx = dx / W;
+
+      // Vertical wave: horizontal displacement varies with y
+      const waveY = amp * Math.sin(freq * 2 * Math.PI * ny + phase);
+      // Horizontal wave: vertical displacement varies with x
+      const waveX = hAmp * Math.sin(hFreq * 2 * Math.PI * nx + phase * 0.7);
+      // Twist / shear: x displaced proportional to y distance from centre
+      const twistOffset = twist * (dy - H / 2);
+
+      const sx = Math.round(dx - waveY - twistOffset);
+      const sy = Math.round(dy - waveX);
+
+      if (sx >= 0 && sx < W && sy >= 0 && sy < H) {
+        const si = (sy * W + sx) * 4;
+        const di = (dy * W + dx) * 4;
+        dstData[di]     = srcData[si];
+        dstData[di + 1] = srcData[si + 1];
+        dstData[di + 2] = srcData[si + 2];
+        dstData[di + 3] = srcData[si + 3];
+      }
+    }
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.putImageData(dst, 0, 0);
+}
+
+function exportPng() {
+  const text = state.text.split('\n').join('_').replace(/\s+/g,'').toLowerCase() || 'liquid';
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `liquid-type-${text}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, 'image/png');
+}
+
+render();
+</script>
+</body>
+</html>
